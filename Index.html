@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Contagem de Trocas</title>
+<meta name="claude:search" content="Aplicativo de contagem de trocas de hortifrúti por fornecedor. A pessoa escolhe a data, lança quantidades com botões de mais e menos, registra retirados do estoque, e copia o relatório em texto. Tela escura, feita para celular.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#0f1a13;--card:#18261d;--ink:#e7f2e9;--mute:#9db3a4;--line:#2c4034;--green:#7fd19c;--on:#0f2417;--hi:#223a28;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.35 system-ui,sans-serif}
+main{max-width:620px;margin:auto;padding:16px 14px 110px}
+h1{margin:0 0 10px;font-size:1.7rem}
+input,textarea,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--green);outline-offset:1px}
+.top{display:flex;gap:8px;flex-wrap:wrap}
+.top input{flex:1;min-width:140px}
+details{margin-top:12px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+summary{padding:13px;font-weight:700;cursor:pointer;color:var(--green)}
+summary span{float:right;color:var(--mute);font-weight:400}
+.row{display:flex;align-items:center;gap:6px;padding:7px 10px;border-top:1px solid var(--line)}
+.row.on{background:var(--hi)}
+.row label{flex:1}
+.row input{width:62px;text-align:center;font-weight:700}
+.row button{width:40px;height:40px;padding:0;font-size:1.3rem}
+.add{display:flex;gap:6px;padding:8px 10px;border-top:1px solid var(--line)}
+.add input{flex:1;min-width:0}
+h2{font-size:1rem;margin:18px 0 6px}
+textarea{width:100%;min-height:70px}
+footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;justify-content:center}
+footer .main{background:var(--green);color:var(--on);border-color:var(--green);font-weight:700;flex:1;max-width:400px}
+#msg{color:var(--mute);min-height:1.4em;margin:8px 0}
+#out{display:none;min-height:240px}
+</style>
+</head>
+<body>
+<main>
+<h1>Contagem de Trocas</h1>
+<div class="top">
+<input type="date" id="date" aria-label="Data da contagem">
+<input type="search" id="q" placeholder="Buscar produto" aria-label="Buscar produto">
+</div>
+<p id="msg" role="status"></p>
+<textarea id="out" readonly aria-label="Relatório"></textarea>
+<div id="list"></div>
+<details><summary>Histórico de 14 dias</summary><div id="hist"></div></details>
+<h2>Adicionar fornecedor</h2>
+<div class="top">
+<input id="gname" placeholder="Nome do fornecedor" aria-label="Nome do fornecedor" style="flex:1;min-width:0">
+<button id="gadd">Adicionar</button>
+</div>
+<div style="display:grid;gap:8px;margin-top:8px">
+<button id="restore" hidden>Restaurar removidos</button>
+</div>
+</main>
+<footer>
+<button id="zero">Zerar</button>
+<button id="copy" class="main">Copiar relatório</button>
+</footer>
+<script>
+const BASE=[
+["Da Noemia","Abóbora Cabotia 400g|Acelga 500g|Cheiro Verde 100g|Couve Manteiga Fatiada 200g|Couve Manteiga Org 250g|Mandioca Descascada|Repolho Verde 300g"],
+["Furukita","Cebolinha|Couve Manteiga|Salsa"],
+["J.I Camargo","Alface Americana|Alface Crespa"],
+["Limoeiro","Abóbora Itália Bandeja 400g|Abóbora Menina Bandeja 400g|Berinjela Bandeja 400g|Cenoura Bandeja 400g|Jiló Bandeja 250g|Mandioca Salsa 300g|Pepino Japonês Bandeja 400g|Pimenta Americana Bandeja 150g|Pimenta Cambuci Bandeja 230g|Pimenta Dedo de Moça Bandeja 100g|Pimentão Colorido Bandeja 150g|Pimentão Verde Bandeja 150g|Quiabo Bandeja 250g|Tomate Cereja Bandeja 350g|Vagem Bandeja 200g"],
+["Mazzini","Agrião|Alface|Almeirão|Cebolinha|Coentro|Hortelã|Manjericão|Rúcula|Salsa"],
+["Moyashi","Broto de Feijão"],
+["Solo Vivo","Cebolinha|Couve Manteiga Org 250g|Espinafre Org 200g|Repolho Americana|Repolho Verde|Tomate italiano Org 500g"],
+["Terassi","Agrião|Alface Americana|Alface Crespa|Almeirão|Cebolinha|Coentro|Hortelã"],
+["Retirados do Estoque","Uva Nida 500g Clara S/Semente|Uva Nida 500g Preta S/Semente|Uva Nida 500g Vermelha S/Semente|Ovo Galinha Nida Branco C/20|Ovo Galinha Nida Branco C/30|Maça Nida 1kg Pacote|Alho Nida 200g Picado|Alho Nida 400g Picado"]];
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){$("msg").textContent="Não foi possível salvar. Copie o relatório antes de fechar."}};
+const now=new Date();
+$("date").value=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+let day=$("date").value,data,extra=load("trocas-extra",{}),open={},zeroArmed=false;
+const items=g=>g[1].split("|").filter(Boolean).concat(extra[g[0]]||[]).filter(i=>!off.includes(g[0]+"|"+i)).sort((a,b)=>lb(g[0],a).localeCompare(lb(g[0],b),"pt-BR",{sensitivity:"base",numeric:true}));
+let off=load("trocas-itens-ocultos",[]);
+let custom=load("trocas-grupos",[]);
+let hidden=load("trocas-ocultos",[]);
+const ren=load("trocas-nomes",{}),lb=(g,i)=>ren[g+"|"+i]||i;
+const groups=()=>[...BASE.slice(0,-1),...custom.filter(c=>c.t==="lista").map(c=>[c.n,""]),BASE[BASE.length-1]].filter(g=>!hidden.includes(g[0]));
+function remover(n){
+  const b=el("button",{textContent:"Remover "+n});b.style.margin="8px 10px";
+  b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Toque de novo para remover";return}
+    if(custom.some(c=>c.n===n)){custom=custom.filter(c=>c.n!==n);delete extra[n];save("trocas-grupos",custom);save("trocas-extra",extra)}
+    else{hidden.push(n);save("trocas-ocultos",hidden)}
+    render()};
+  return b;
+}
+$("restore").onclick=()=>{hidden=[];off=[];save("trocas-ocultos",hidden);save("trocas-itens-ocultos",off);render()};
+const persist=()=>{save("trocas-"+day,data);hist()};
+function hist(){
+  $("hist").textContent="";
+  const names=groups().map(g=>g[0]);
+  for(let i=0;i<14;i++){
+    const d=new Date();d.setDate(d.getDate()-i);
+    const k=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+    const n=Object.entries(load("trocas-"+k,{q:{}}).q).filter(([key,v])=>num(v)>0&&names.includes(key.split("|")[0])).length;
+    const b=el("button",{textContent:k.split("-").reverse().join("/")+": "+(n?n+(n>1?" itens":" item"):"sem contagem")});
+    b.style.cssText="display:block;width:100%;text-align:left;border-width:1px 0 0;border-radius:0"+(k===day?";background:var(--hi);font-weight:700":"");
+    b.onclick=()=>{day=k;$("date").value=k;$("q").value="";loadDay();scrollTo(0,0);$("msg").textContent="Mostrando "+k.split("-").reverse().join("/")+"."};
+    $("hist").append(b);
+  }
+}
+const num=v=>parseFloat(String(v).replace(",","."))||0;
+function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
+function render(){
+  const q=$("q").value.trim().toLowerCase();
+  $("list").textContent="";
+  $("restore").hidden=!hidden.length&&!off.length;
+  hist();
+  groups().forEach(g=>{
+    const name=g[0],all=items(g),shown=all.filter(i=>lb(name,i).toLowerCase().includes(q));
+    if(q&&!shown.length)return;
+    const count=el("span");
+    const tally=()=>count.textContent=all.filter(i=>num(data.q[name+"|"+i])).length+" de "+all.length;
+    const d=el("details",{open:!!q||!!open[name]},el("summary",{},name,count));
+    d.ontoggle=()=>{if(!$("q").value)open[name]=d.open};
+    shown.forEach(item=>{
+      const key=name+"|"+item;
+      const input=el("input",{inputMode:"decimal",value:data.q[key]||"",placeholder:"0",ariaLabel:"Quantidade de "+item});
+      const row=el("div",{className:"row"});
+      const set=v=>{data.q[key]=v;row.classList.toggle("on",num(v)>0);persist();tally()};
+      const step=n=>{const v=Math.max(0,Math.round((num(input.value)+n)*1000)/1000);input.value=v?String(v).replace(".",","):"";set(input.value)};
+      input.oninput=()=>set(input.value);
+      row.classList.toggle("on",num(input.value)>0);
+      const pen=el("button",{textContent:"✎",ariaLabel:"Editar "+lb(name,item),onclick:()=>{
+        const f=el("input",{value:lb(name,item),ariaLabel:"Nome do produto"});f.style.cssText="flex:1 0 100%;width:100%;text-align:left";row.style.flexWrap="wrap";
+        const ok=()=>{const v=f.value.trim();if(!v)return;if(v===item)delete ren[key];else ren[key]=v;save("trocas-nomes",ren);render()};
+        const b1=el("button",{textContent:"Salvar",onclick:ok}),b2=el("button",{textContent:"Cancelar",onclick:()=>render()});
+        const b3=el("button",{textContent:"Remover item"});
+        b3.onclick=()=>{if(!b3.dataset.ok){b3.dataset.ok=1;b3.textContent="Confirmar remoção";return}off.push(key);save("trocas-itens-ocultos",off);render()};
+        [b1,b2,b3].forEach(b=>b.style.cssText="width:auto;padding:0 10px;font-size:.95rem");
+        f.onkeydown=e=>{if(e.key==="Enter")ok()};
+        row.replaceChildren(f,b1,b2,b3);f.focus();
+      }});
+      row.append(el("label",{textContent:lb(name,item)}),pen,el("button",{textContent:"−",ariaLabel:"Diminuir "+item,onclick:()=>step(-1)}),input,el("button",{textContent:"+",ariaLabel:"Aumentar "+item,onclick:()=>step(1)}));
+      d.append(row);
+    });
+    const novo=el("input",{placeholder:"Novo produto",ariaLabel:"Novo produto em "+name});
+    const add=()=>{const v=novo.value.trim().replace(/\|/g,"/"),k=name+"|"+v;if(off.includes(k)){off=off.filter(x=>x!==k);save("trocas-itens-ocultos",off);open[name]=true;render();return}if(!v||all.includes(v))return;(extra[name]??=[]).push(v);save("trocas-extra",extra);open[name]=true;render()};
+    novo.onkeydown=e=>{if(e.key==="Enter")add()};
+    d.append(el("div",{className:"add"},novo,el("button",{textContent:"Adicionar",onclick:add})));
+    if(name!=="Retirados do Estoque")d.append(remover(name));
+    tally();$("list").append(d);
+  });
+}
+function loadDay(){data=load("trocas-"+day,{q:{},avaria:""});$("out").style.display="none";$("msg").textContent="";render()}
+function report(){
+  let t="*Trocas - "+day.split("-").reverse().join("/")+"*\n";
+  groups().forEach(g=>{
+    const lines=items(g).filter(i=>num(data.q[g[0]+"|"+i])).map(i=>"> "+lb(g[0],i)+" - "+data.q[g[0]+"|"+i]);
+    if(lines.length)t+="\n*"+g[0]+"*\n"+lines.join("\n")+"\n";
+  });
+  return t;
+}
+$("date").onchange=()=>{if($("date").value){day=$("date").value;loadDay()}};
+$("gadd").onclick=()=>{
+  const n=$("gname").value.trim(),low=n.toLowerCase();
+  if(!n){$("gname").focus();return}
+  if([...BASE.map(g=>g[0]),...custom.map(c=>c.n)].some(x=>x.toLowerCase()===low)){$("msg").textContent="Já existe um fornecedor com esse nome.";scrollTo(0,0);return}
+  custom.push({n,t:"lista"});save("trocas-grupos",custom);$("gname").value="";open[n]=true;$("q").value="";render();
+  $("msg").textContent=n+" adicionado.";scrollTo(0,0);
+};
+$("q").oninput=render;
+$("copy").onclick=async()=>{
+  const t=report(),out=$("out");
+  out.value=t;out.style.display="block";scrollTo(0,0);
+  try{await navigator.clipboard.writeText(t);$("msg").textContent="Relatório copiado. Cole no WhatsApp."}
+  catch(e){out.select();$("msg").textContent="Toque e segure o texto abaixo para copiar."}
+};
+$("zero").onclick=()=>{
+  const b=$("zero");
+  if(!zeroArmed){zeroArmed=true;b.textContent="Confirmar";setTimeout(()=>{zeroArmed=false;b.textContent="Zerar"},3000);return}
+  zeroArmed=false;b.textContent="Zerar";data={q:{},avaria:""};persist();loadDay();
+};
+loadDay();
+</script>
+</body>
+</html>
