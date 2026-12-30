@@ -1,0 +1,108 @@
+name: Gerar APK
+on:
+  workflow_dispatch:
+  push:
+    paths: [index.html, .github/workflows/apk.yml]
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Criar chave de assinatura (so na primeira vez)
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore -storepass android -keypass android \
+              -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Contagem"
+            git config user.name github-actions
+            git config user.email github-actions@github.com
+            git add -f debug.keystore
+            git commit -m "Chave do APK"
+            git push
+          fi
+      - name: Montar o projeto Android
+        run: |
+          mkdir -p android/app/src/main/java/app/contagem android/app/src/main/assets
+          cp index.html android/app/src/main/assets/
+          cat > android/settings.gradle <<'EOF'
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositories { google(); mavenCentral() } }
+          rootProject.name = 'Contagem'
+          include ':app'
+          EOF
+          cat > android/build.gradle <<'EOF'
+          plugins { id 'com.android.application' version '8.7.3' apply false }
+          EOF
+          cat > android/app/build.gradle <<'EOF'
+          plugins { id 'com.android.application' }
+          android {
+            namespace 'app.contagem'
+            compileSdk 34
+            defaultConfig {
+              applicationId 'app.contagem'
+              minSdk 24
+              targetSdk 34
+              versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')
+              versionName '1.0'
+            }
+            signingConfigs {
+              debug {
+                storeFile rootProject.file('../debug.keystore')
+                storePassword 'android'
+                keyAlias 'androiddebugkey'
+                keyPassword 'android'
+              }
+            }
+          }
+          EOF
+          cat > android/app/src/main/AndroidManifest.xml <<'EOF'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+            <application android:label="Contagem" android:theme="@android:style/Theme.Material.NoActionBar">
+              <activity android:name=".MainActivity" android:exported="true"
+                  android:configChanges="orientation|screenSize|keyboardHidden"
+                  android:windowSoftInputMode="adjustResize">
+                <intent-filter>
+                  <action android:name="android.intent.action.MAIN"/>
+                  <category android:name="android.intent.category.LAUNCHER"/>
+                </intent-filter>
+              </activity>
+            </application>
+          </manifest>
+          EOF
+          cat > android/app/src/main/java/app/contagem/MainActivity.java <<'EOF'
+          package app.contagem;
+          import android.app.Activity;
+          import android.os.Bundle;
+          import android.webkit.WebView;
+          import java.io.*;
+          public class MainActivity extends Activity {
+            @Override protected void onCreate(Bundle state) {
+              super.onCreate(state);
+              WebView web = new WebView(this);
+              web.getSettings().setJavaScriptEnabled(true);
+              web.getSettings().setDomStorageEnabled(true);
+              setContentView(web);
+              try (InputStream in = getAssets().open("index.html")) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                for (int n; (n = in.read(buf)) > 0; ) out.write(buf, 0, n);
+                web.loadDataWithBaseURL("https://contagem.local/", out.toString("UTF-8"), "text/html", "UTF-8", null);
+              } catch (IOException e) { throw new RuntimeException(e); }
+            }
+          }
+          EOF
+      - name: Compilar
+        run: gradle -p android assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Contagem.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Contagem
+          path: Contagem.apk
