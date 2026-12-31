@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Contagem de Trocas</title>
-<meta name="claude:search" content="Aplicativo de contagem de trocas de hortifrúti por fornecedor. A pessoa escolhe a data, lança quantidades com botões de mais e menos, registra retirados do estoque, e copia o relatório em texto. Tela escura, feita para celular.">
+<title>Contagem</title>
+<meta name="claude:search" content="Aplicativo Relatório, com duas pastas: Contagem de trocas de hortifrúti por fornecedor e Pesagem. A pessoa escolhe a data, lança quantidades, cria grupos e produtos e copia o relatório. Tela escura, feita para celular.">
 <style>
 :root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 --bg:#0f1a13;--card:#18261d;--ink:#e7f2e9;--mute:#9db3a4;--line:#2c4034;--green:#7fd19c;--on:#0f2417;--hi:#223a28;color-scheme:dark}
@@ -33,11 +33,70 @@ footer{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:
 footer .main{background:var(--green);color:var(--on);border-color:var(--green);font-weight:700;flex:1;max-width:400px}
 #msg{color:var(--mute);min-height:1.4em;margin:8px 0}
 #out{display:none;min-height:240px}
+[hidden]{display:none!important}
+.peso{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;flex:1 0 100%;font-size:.85rem;color:var(--mute)}
+.row .peso input{width:100%}
+.peso select{grid-column:1/-1;font:inherit;padding:8px;border-radius:8px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.row .peso .mais{width:auto;font-size:1rem;align-self:end}
+.cx{grid-column:1/-1;display:flex;gap:6px;align-items:flex-end}
+.cx label{flex:1;min-width:0}
+.row .peso .mais:disabled{opacity:.4}
+.peso strong{grid-column:1/-1;color:var(--ink);font-size:1rem}
+#home button{display:block;width:100%;text-align:left;padding:18px;margin-top:12px;font-weight:700;font-size:1.15rem}
+:root{--bg:#0b1510;--card:#14231a;--line:#26402f;--ink:#eef7f0;--mute:#94ae9d;--green:#6fdc96;--hi:#1d3b29}
+body{font-family:Inter,Roboto,system-ui,sans-serif}
+main{padding-top:20px}
+h1{font-size:2rem;letter-spacing:-.02em;margin-bottom:14px}
+h2{color:var(--mute);margin:26px 0 8px}
+input,textarea,button,select{border-radius:12px!important;min-height:44px}
+button:active{transform:scale(.97)}
+#home h1{margin:24px 0 20px;font-size:2.4rem;color:var(--green)}
+#home button{padding:26px 18px;margin-top:14px;border-radius:18px!important;background:linear-gradient(135deg,#1c3a29,var(--card));font-size:1.3rem}
+#home button::after{content:"›";float:right;color:var(--green);font-size:1.6rem;line-height:1}
+#back{background:none;border:0;color:var(--green);padding:0;font-weight:700}
+details{border-radius:16px;margin-top:10px}
+summary{padding:16px;color:var(--ink);font-size:1.05rem;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"▸ ";color:var(--green)}
+details[open]>summary::before{content:"▾ "}
+summary span{font-size:.85rem;background:var(--hi);color:var(--green);padding:2px 10px;border-radius:99px}
+.row{flex-wrap:wrap;justify-content:flex-end;padding:12px;gap:8px}
+.row>label{flex:1 0 calc(100% - 52px);font-weight:600}
+.row.on{box-shadow:inset 4px 0 var(--green)}
+.row>button{width:44px;height:44px}
+.row>button:first-of-type{min-height:36px;height:36px;background:none;border:0;color:var(--mute)}
+.row>button:last-of-type:not(:first-of-type){background:var(--green);color:var(--on);border-color:var(--green)}
+.row>input{width:90px;font-size:1.15rem}
+.row .peso{background:var(--bg);border-radius:12px;padding:10px;align-items:end}
+.peso strong{color:var(--green);font-size:1.15rem;padding-top:4px}
+footer{background:var(--bg)}
+footer button{min-height:50px;padding:10px 20px}
+.cx{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;padding-bottom:8px;border-bottom:1px solid var(--line)}
+.row .peso .cx .mais{grid-column:1/-1;justify-self:end}
+.row .peso>.mais{grid-column:1/-1;width:100%}
+.row .peso .cx{grid-template-columns:repeat(3,minmax(0,1fr)) 44px}
+.row .peso .cx .mais{grid-column:auto;align-self:end;width:44px;height:44px;padding:0;font-size:1.1rem;font-weight:700;color:#ff9d94;border:1px solid #7a3b36;background:none}
+.row{gap:6px;padding:10px}
+.row>label{flex:1 1 0;min-width:0;overflow-wrap:anywhere;font-size:.95rem}
+.row>button{width:40px;height:40px}
+.row>button:first-of-type{width:30px;padding:0}
+.row>input{width:56px;padding:6px}
+summary .excluir{float:right;min-width:36px;height:36px;min-height:36px;margin:-7px -6px -7px 10px;padding:0 8px;font-size:1rem;font-weight:700;color:#ff9d94;border:1px solid #7a3b36;background:none}
+footer{gap:10px;max-width:100%;border-top:1px solid var(--line)}
+footer button,footer .main{height:52px;padding:0 10px;font-weight:700;border-radius:14px!important;white-space:nowrap}
+footer #zero{flex:1;max-width:160px;color:#ff9d94;border:1px solid #7a3b36;background:none}
+footer .main{flex:2;max-width:420px}
 </style>
 </head>
 <body>
-<main>
-<h1>Contagem de Trocas</h1>
+<main id="home">
+<h1>Relatórios</h1>
+<button data-m="trocas">📁 Contagem</button>
+<button data-m="inventario">📁 Pesagem</button>
+</main>
+<main id="app" hidden>
+<button id="back">‹ Início</button>
+<h1 id="title"></h1>
 <div class="top">
 <input type="date" id="date" aria-label="Data da contagem">
 <input type="search" id="q" placeholder="Buscar produto" aria-label="Buscar produto">
@@ -46,21 +105,21 @@ footer .main{background:var(--green);color:var(--on);border-color:var(--green);f
 <textarea id="out" readonly aria-label="Relatório"></textarea>
 <div id="list"></div>
 <details><summary>Histórico de 14 dias</summary><div id="hist"></div></details>
-<h2>Adicionar fornecedor</h2>
+<h2 id="ghead"></h2>
 <div class="top">
-<input id="gname" placeholder="Nome do fornecedor" aria-label="Nome do fornecedor" style="flex:1;min-width:0">
+<input id="gname" style="flex:1;min-width:0">
 <button id="gadd">Adicionar</button>
 </div>
 <div style="display:grid;gap:8px;margin-top:8px">
 <button id="restore" hidden>Restaurar removidos</button>
 </div>
 </main>
-<footer>
+<footer hidden>
 <button id="zero">Zerar</button>
 <button id="copy" class="main">Copiar relatório</button>
 </footer>
 <script>
-const BASE=[
+const TROCAS=[
 ["Da Noemia","Abóbora Cabotia 400g|Acelga 500g|Cheiro Verde 100g|Couve Manteiga Fatiada 200g|Couve Manteiga Org 250g|Mandioca Descascada|Repolho Verde 300g"],
 ["Furukita","Cebolinha|Couve Manteiga|Salsa"],
 ["J.I Camargo","Alface Americana|Alface Crespa"],
@@ -73,32 +132,27 @@ const BASE=[
 const $=id=>document.getElementById(id);
 const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}};
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){$("msg").textContent="Não foi possível salvar. Copie o relatório antes de fechar."}};
-const now=new Date();
-$("date").value=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-let day=$("date").value,data,extra=load("trocas-extra",{}),open={},zeroArmed=false;
+let P,BASE,day,data,extra,off,custom,hidden,ren,open={},zeroArmed=false;
 const items=g=>g[1].split("|").filter(Boolean).concat(extra[g[0]]||[]).filter(i=>!off.includes(g[0]+"|"+i)).sort((a,b)=>lb(g[0],a).localeCompare(lb(g[0],b),"pt-BR",{sensitivity:"base",numeric:true}));
-let off=load("trocas-itens-ocultos",[]);
-let custom=load("trocas-grupos",[]);
-let hidden=load("trocas-ocultos",[]);
-const ren=load("trocas-nomes",{}),lb=(g,i)=>ren[g+"|"+i]||i;
-const groups=()=>[...BASE.slice(0,-1),...custom.filter(c=>c.t==="lista").map(c=>[c.n,""]),BASE[BASE.length-1]].filter(g=>!hidden.includes(g[0]));
+const lb=(g,i)=>ren[g+"|"+i]||i;
+const groups=()=>[...BASE.slice(0,-1),...custom.filter(c=>c.t==="lista").map(c=>[c.n,""]),...BASE.slice(-1)].filter(g=>!hidden.includes(g[0]));
 function remover(n){
-  const b=el("button",{textContent:"Remover "+n});b.style.margin="8px 10px";
-  b.onclick=()=>{if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Toque de novo para remover";return}
-    if(custom.some(c=>c.n===n)){custom=custom.filter(c=>c.n!==n);delete extra[n];save("trocas-grupos",custom);save("trocas-extra",extra)}
-    else{hidden.push(n);save("trocas-ocultos",hidden)}
+  const b=el("button",{textContent:"✕",className:"excluir",ariaLabel:"Excluir "+n});
+  b.onclick=e=>{e.preventDefault();if(!b.dataset.ok){b.dataset.ok=1;b.textContent="Excluir?";return}
+    if(custom.some(c=>c.n===n)){custom=custom.filter(c=>c.n!==n);delete extra[n];save(P+"-grupos",custom);save(P+"-extra",extra)}
+    else{hidden.push(n);save(P+"-ocultos",hidden)}
     render()};
   return b;
 }
-$("restore").onclick=()=>{hidden=[];off=[];save("trocas-ocultos",hidden);save("trocas-itens-ocultos",off);render()};
-const persist=()=>{save("trocas-"+day,data);hist()};
+$("restore").onclick=()=>{hidden=[];off=[];save(P+"-ocultos",hidden);save(P+"-itens-ocultos",off);render()};
+const persist=()=>{save(P+"-"+day,data);hist()};
 function hist(){
   $("hist").textContent="";
   const names=groups().map(g=>g[0]);
   for(let i=0;i<14;i++){
     const d=new Date();d.setDate(d.getDate()-i);
     const k=new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10);
-    const n=Object.entries(load("trocas-"+k,{q:{}}).q).filter(([key,v])=>num(v)>0&&names.includes(key.split("|")[0])).length;
+    const n=Object.entries(load(P+"-"+k,{q:{}}).q).filter(([key,v])=>has(v)&&names.includes(key.split("|")[0])).length;
     const b=el("button",{textContent:k.split("-").reverse().join("/")+": "+(n?n+(n>1?" itens":" item"):"sem contagem")});
     b.style.cssText="display:block;width:100%;text-align:left;border-width:1px 0 0;border-radius:0"+(k===day?";background:var(--hi);font-weight:700":"");
     b.onclick=()=>{day=k;$("date").value=k;$("q").value="";loadDay();scrollTo(0,0);$("msg").textContent="Mostrando "+k.split("-").reverse().join("/")+"."};
@@ -106,6 +160,37 @@ function hist(){
   }
 }
 const num=v=>parseFloat(String(v).replace(",","."))||0;
+const cheias=v=>(v?.w||[]).map((x,i)=>({q:num(v.q?.[i]||1),w:num(x),t:num(v.ts?.[i]??v.t)})).filter(c=>c.w>0&&c.q>0);
+const has=v=>P==="trocas"?num(v)>0:cheias(v).length>0;
+const fmt=x=>String(Math.round(x*1000)/1000).replace(".",",");
+const liq=v=>Math.round(cheias(v).reduce((a,c)=>a+c.q*(c.w-c.t),0)*1000)/1000;
+const caixas=v=>cheias(v).reduce((a,c)=>a+c.q,0);
+const ruim=v=>cheias(v).some(c=>c.w<c.t);
+const resumo=v=>fmt(caixas(v))+" cx, "+fmt(liq(v))+" kg líquido";
+function texto(v){
+  if(P==="trocas")return v;
+  if(ruim(v))return "conferir peso (caixa vazia pesa mais que a cheia)";
+  return resumo(v)+" ("+cheias(v).map(c=>fmt(c.q)+" x "+fmt(c.w)+" kg, caixa vazia "+fmt(c.t)+" kg").join(" + ")+")";
+}
+function pesar(row,key,pen,nome,tally){
+  const v={...data.q[key]},mem=load(P+"-taras",{});
+  v.t??=mem[key]??"";v.w??=[""];v.ts??=v.w.map(()=>v.t);v.q??=v.w.map(()=>"");
+  const res=el("strong"),box=el("div",{className:"peso"});
+  const show=()=>{const ok=has(v);res.textContent=!ok?"Total: -":ruim(v)?"Confira: a caixa vazia pesa mais que a cheia":"Total: "+resumo(v);row.classList.toggle("on",ok)};
+  const gravar=()=>{data.q[key]=v;persist();tally();show()};
+  const campo=(t,val,set,dica)=>{const i=el("input",{inputMode:"decimal",value:val??"",placeholder:dica||"0",ariaLabel:t+" de "+nome});i.oninput=()=>{set(i.value);gravar()};return el("label",{},t,i)};
+  function campos(){
+    box.replaceChildren(...v.w.map((x,i)=>el("div",{className:"cx"},
+      campo("Qtd. caixas",v.q[i],y=>v.q[i]=y,"1"),
+      campo("Cheia (kg)",x,y=>v.w[i]=y),
+      campo("Vazia (kg)",v.ts[i],y=>{v.ts[i]=y;v.t=y;const o=load(P+"-taras",{});o[key]=y;save(P+"-taras",o)}),
+      el("button",{className:"mais",textContent:"✕",ariaLabel:"Remover caixa de "+nome,onclick:()=>{v.w.splice(i,1);v.ts.splice(i,1);v.q.splice(i,1);if(!v.w.length){v.w=[""];v.ts=[""];v.q=[""];v.t="";const o=load(P+"-taras",{});delete o[key];save(P+"-taras",o)}gravar();campos()}}))),
+      el("button",{className:"mais",textContent:"+ Caixa de outro peso",onclick:()=>{v.w.push("");v.ts.push(v.ts.at(-1)??v.t);v.q.push("");campos()}}),res);
+    show();
+  }
+  campos();row.style.flexWrap="wrap";
+  row.append(el("label",{textContent:nome}),pen,box);
+}
 function el(tag,props,...kids){const e=Object.assign(document.createElement(tag),props);e.append(...kids);return e}
 function render(){
   const q=$("q").value.trim().toLowerCase();
@@ -116,7 +201,7 @@ function render(){
     const name=g[0],all=items(g),shown=all.filter(i=>lb(name,i).toLowerCase().includes(q));
     if(q&&!shown.length)return;
     const count=el("span");
-    const tally=()=>count.textContent=all.filter(i=>num(data.q[name+"|"+i])).length+" de "+all.length;
+    const tally=()=>count.textContent=all.filter(i=>has(data.q[name+"|"+i])).length+" de "+all.length;
     const d=el("details",{open:!!q||!!open[name]},el("summary",{},name,count));
     d.ontoggle=()=>{if(!$("q").value)open[name]=d.open};
     shown.forEach(item=>{
@@ -129,30 +214,31 @@ function render(){
       row.classList.toggle("on",num(input.value)>0);
       const pen=el("button",{textContent:"✎",ariaLabel:"Editar "+lb(name,item),onclick:()=>{
         const f=el("input",{value:lb(name,item),ariaLabel:"Nome do produto"});f.style.cssText="flex:1 0 100%;width:100%;text-align:left";row.style.flexWrap="wrap";
-        const ok=()=>{const v=f.value.trim();if(!v)return;if(v===item)delete ren[key];else ren[key]=v;save("trocas-nomes",ren);render()};
+        const ok=()=>{const v=f.value.trim();if(!v)return;if(v===item)delete ren[key];else ren[key]=v;save(P+"-nomes",ren);render()};
         const b1=el("button",{textContent:"Salvar",onclick:ok}),b2=el("button",{textContent:"Cancelar",onclick:()=>render()});
         const b3=el("button",{textContent:"Remover item"});
-        b3.onclick=()=>{if(!b3.dataset.ok){b3.dataset.ok=1;b3.textContent="Confirmar remoção";return}off.push(key);save("trocas-itens-ocultos",off);render()};
+        b3.onclick=()=>{if(!b3.dataset.ok){b3.dataset.ok=1;b3.textContent="Confirmar remoção";return}off.push(key);save(P+"-itens-ocultos",off);render()};
         [b1,b2,b3].forEach(b=>b.style.cssText="width:auto;padding:0 10px;font-size:.95rem");
         f.onkeydown=e=>{if(e.key==="Enter")ok()};
         row.replaceChildren(f,b1,b2,b3);f.focus();
       }});
-      row.append(el("label",{textContent:lb(name,item)}),pen,el("button",{textContent:"−",ariaLabel:"Diminuir "+item,onclick:()=>step(-1)}),input,el("button",{textContent:"+",ariaLabel:"Aumentar "+item,onclick:()=>step(1)}));
+      if(P!=="trocas")pesar(row,key,pen,lb(name,item),tally);
+      else row.append(el("label",{textContent:lb(name,item)}),pen,el("button",{textContent:"−",ariaLabel:"Diminuir "+item,onclick:()=>step(-1)}),input,el("button",{textContent:"+",ariaLabel:"Aumentar "+item,onclick:()=>step(1)}));
       d.append(row);
     });
     const novo=el("input",{placeholder:"Novo produto",ariaLabel:"Novo produto em "+name});
-    const add=()=>{const v=novo.value.trim().replace(/\|/g,"/"),k=name+"|"+v;if(off.includes(k)){off=off.filter(x=>x!==k);save("trocas-itens-ocultos",off);open[name]=true;render();return}if(!v||all.includes(v))return;(extra[name]??=[]).push(v);save("trocas-extra",extra);open[name]=true;render()};
+    const add=()=>{const v=novo.value.trim().replace(/\|/g,"/"),k=name+"|"+v;if(off.includes(k)){off=off.filter(x=>x!==k);save(P+"-itens-ocultos",off);open[name]=true;render();return}if(!v||all.includes(v))return;(extra[name]??=[]).push(v);save(P+"-extra",extra);open[name]=true;render()};
     novo.onkeydown=e=>{if(e.key==="Enter")add()};
     d.append(el("div",{className:"add"},novo,el("button",{textContent:"Adicionar",onclick:add})));
-    if(name!=="Retirados do Estoque")d.append(remover(name));
+    if(name!=="Retirados do Estoque")d.querySelector("summary").prepend(remover(name));
     tally();$("list").append(d);
   });
 }
-function loadDay(){data=load("trocas-"+day,{q:{},avaria:""});$("out").style.display="none";$("msg").textContent="";render()}
+function loadDay(){data=load(P+"-"+day,{q:{},avaria:""});$("out").style.display="none";$("msg").textContent="";render()}
 function report(){
-  let t="*Trocas - "+day.split("-").reverse().join("/")+"*\n";
+  let t="*"+MODS[P][1]+" - "+day.split("-").reverse().join("/")+"*\n";
   groups().forEach(g=>{
-    const lines=items(g).filter(i=>num(data.q[g[0]+"|"+i])).map(i=>"> "+lb(g[0],i)+" - "+data.q[g[0]+"|"+i]);
+    const lines=items(g).filter(i=>has(data.q[g[0]+"|"+i])).map(i=>"> "+lb(g[0],i)+" - "+texto(data.q[g[0]+"|"+i]));
     if(lines.length)t+="\n*"+g[0]+"*\n"+lines.join("\n")+"\n";
   });
   return t;
@@ -161,8 +247,8 @@ $("date").onchange=()=>{if($("date").value){day=$("date").value;loadDay()}};
 $("gadd").onclick=()=>{
   const n=$("gname").value.trim(),low=n.toLowerCase();
   if(!n){$("gname").focus();return}
-  if([...BASE.map(g=>g[0]),...custom.map(c=>c.n)].some(x=>x.toLowerCase()===low)){$("msg").textContent="Já existe um fornecedor com esse nome.";scrollTo(0,0);return}
-  custom.push({n,t:"lista"});save("trocas-grupos",custom);$("gname").value="";open[n]=true;$("q").value="";render();
+  if([...BASE.map(g=>g[0]),...custom.map(c=>c.n)].some(x=>x.toLowerCase()===low)){$("msg").textContent="Já existe um grupo com esse nome.";scrollTo(0,0);return}
+  custom.push({n,t:"lista"});save(P+"-grupos",custom);$("gname").value="";open[n]=true;$("q").value="";render();
   $("msg").textContent=n+" adicionado.";scrollTo(0,0);
 };
 $("q").oninput=render;
@@ -177,7 +263,18 @@ $("zero").onclick=()=>{
   if(!zeroArmed){zeroArmed=true;b.textContent="Confirmar";setTimeout(()=>{zeroArmed=false;b.textContent="Zerar"},3000);return}
   zeroArmed=false;b.textContent="Zerar";data={q:{},avaria:""};persist();loadDay();
 };
-loadDay();
+const MODS={trocas:["Contagem","Trocas"],inventario:["Pesagem","Pesagem"]};
+function enter(m){
+  P=m;BASE=m==="trocas"?TROCAS:[];open={};
+  extra=load(P+"-extra",{});off=load(P+"-itens-ocultos",[]);custom=load(P+"-grupos",[]);hidden=load(P+"-ocultos",[]);ren=load(P+"-nomes",{});
+  const now=new Date();day=$("date").value=new Date(now-now.getTimezoneOffset()*6e4).toISOString().slice(0,10);
+  const g=m==="trocas"?"fornecedor":"grupo";
+  $("title").textContent=MODS[m][0];$("ghead").textContent="Adicionar grupo";$("gname").placeholder=$("gname").ariaLabel="Nome do grupo";$("gname").value=$("q").value="";
+  $("home").hidden=true;$("app").hidden=false;document.querySelector("footer").hidden=false;
+  loadDay();scrollTo(0,0);
+}
+document.querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>enter(b.dataset.m));
+$("back").onclick=()=>{$("app").hidden=true;document.querySelector("footer").hidden=true;$("home").hidden=false;scrollTo(0,0)};
 </script>
 </body>
 </html>
