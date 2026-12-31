@@ -65,7 +65,7 @@ jobs:
           EOF
           cat > android/app/src/main/AndroidManifest.xml <<'EOF'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-            <application android:label="Contagem" android:theme="@android:style/Theme.Material.NoActionBar">
+            <application android:label="Relatório" android:icon="@mipmap/ic" android:theme="@android:style/Theme.Material.NoActionBar">
               <activity android:name=".MainActivity" android:exported="true"
                   android:configChanges="orientation|screenSize|keyboardHidden"
                   android:windowSoftInputMode="adjustResize">
@@ -99,10 +99,34 @@ jobs:
             }
           }
           EOF
+          R=android/app/src/main/res
+          mkdir -p $R/drawable $R/mipmap-anydpi $R/mipmap-anydpi-v26
+          cat > $R/drawable/ic_frente.xml <<'EOF'
+          <vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+            <path android:fillColor="#FFFFFF" android:pathData="M36,32h36a4,4 0,0 1,4 4v42a4,4 0,0 1,-4 4h-36a4,4 0,0 1,-4 -4v-42a4,4 0,0 1,4 -4z"/>
+            <path android:fillColor="#6FDC96" android:pathData="M45,26h18v12h-18z"/>
+            <path android:strokeColor="#1F6B42" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M40,50h28M40,60h28M40,70h16"/>
+          </vector>
+          EOF
+          cat > $R/mipmap-anydpi-v26/ic.xml <<'EOF'
+          <adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+            <background android:drawable="@drawable/ic_fundo"/>
+            <foreground android:drawable="@drawable/ic_frente"/>
+          </adaptive-icon>
+          EOF
+          cat > $R/drawable/ic_fundo.xml <<'EOF'
+          <shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="#1F6B42"/></shape>
+          EOF
+          cat > $R/mipmap-anydpi/ic.xml <<'EOF'
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+            <item android:drawable="@drawable/ic_fundo"/>
+            <item android:drawable="@drawable/ic_frente"/>
+          </layer-list>
+          EOF
       - name: Compilar
         run: gradle -p android assembleDebug
-      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Contagem.apk
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk Relatorio.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Contagem
-          path: Contagem.apk
+          name: Relatorio
+          path: Relatorio.apk
